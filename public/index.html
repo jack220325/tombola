@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tombola 22 dicembre 🎄</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--bg:#fff7f0;--card:#fff;--ink:#2b2220;--mut:#7a6a64;--red:#c62f3b;--green:#1f7a4d;--line:#ecd9cc;--chip:#fbefe6}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1514;--card:#271d1b;--ink:#f6ebe4;--mut:#b9a79f;--line:#43332f;--chip:#33262a}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:16px;padding-bottom:60px}
+.wrap{max-width:640px;margin:0 auto}
+h1{text-align:center;font-size:1.8rem;margin:12px 0 4px;color:var(--red);user-select:none}
+.sub{text-align:center;color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+h2{font-size:1.05rem;margin:0 0 4px}
+.hint{font-size:.85rem;color:var(--mut);margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--chip);color:var(--ink);padding:9px 14px;border-radius:999px;font-size:.95rem;cursor:pointer;text-transform:capitalize}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+input[type=text],input[type=password]{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:1rem;margin-top:10px}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--red);color:#fff;font-size:1.05rem;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.5}
+.err{color:var(--red);font-size:.9rem;margin:8px 0 0;min-height:1.2em}
+.ok{text-align:center;padding:30px 10px}
+.ok .big{font-size:3rem}
+.hidden{display:none}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:.9rem;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.who{font-weight:700;text-transform:capitalize}
+.tot{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
+.tag{display:inline-block;background:var(--chip);border-radius:8px;padding:2px 7px;margin:2px 2px 0 0;font-size:.8rem}
+.miss{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">🎄 Tombola del 22 dicembre</h1>
+  <p class="sub">Scegli chi sei e cosa porti!</p>
+
+  <div id="formView">
+    <div class="card">
+      <h2>Chi sei?</h2>
+      <p class="hint">Scegli il tuo nome</p>
+      <div class="chips" id="names"></div>
+    </div>
+    <div class="card"><h2>🎁 Cose per la tombola</h2><p class="hint">Minimo 1, massimo 4</p><div class="chips" id="s1"></div><div id="n1"></div></div>
+    <div class="card"><h2>🍕 Da mangiare durante la giornata</h2><p class="hint">Minimo 1, massimo 4</p><div class="chips" id="s2"></div><div id="n2"></div></div>
+    <div class="card"><h2>🍴 Utensili</h2><p class="hint">Minimo 1, massimo 4</p><div class="chips" id="s3"></div></div>
+    <button class="btn" id="send">Invia</button>
+    <p class="err" id="err"></p>
+  </div>
+
+  <div id="doneView" class="card ok hidden">
+    <div class="big">🎉</div>
+    <h2>Grazie <span id="doneName" style="text-transform:capitalize"></span>, tutto salvato!</h2>
+    <p class="hint">Puoi modificare le tue scelte in qualsiasi momento: basta reinviare il form con lo stesso nome.</p>
+    <button class="link" id="again">Modifica le mie scelte</button>
+  </div>
+
+  <div id="adminView" class="hidden">
+    <div class="card">
+      <h2>Area riservata</h2>
+      <input type="password" id="pwd" placeholder="Password" autocomplete="current-password">
+      <button class="btn" id="login" style="margin-top:10px">Entra</button>
+      <p class="err" id="aerr"></p>
+      <button class="link" id="back">← Torna al form</button>
+    </div>
+    <div id="results" class="hidden"></div>
+  </div>
+</div>
+
+<script>
+const NAMES=["vitto star","vitto mie","serena mai","serena muro","rosy","ally","giordy","patty","rebby","giovy","luigi","antonio","domenico","puzio","viola","gemmy","lilly","pietro"];
+const S={
+ s1:["pan gocciole","caramelle imbustate singolarmente","chupa chups","kinder cards","kinder bueno","cioccolatini","buste patatine piccole","altre merendine","altro"],
+ s2:["coca cola","coca cola zero","tè pesca","tè limone","fanta","biscotti","patatine busta grande","nutella","pandoro","pancarrè","dolci fatti in casa","altro"],
+ s3:["tombola","forchette","coltelli","bicchieri","tovaglioli"]};
+const NOTE={s1:["altre merendine","altro"],s2:["altro"]};
+const NOTEBOX={s1:"n1",s2:"n2"};
+const MAX=4;
+const LIM=(k,it)=>k==="s3"?4:(["altre merendine","altro","dolci fatti in casa"].includes(it)?Infinity:(it==="pandoro"?2:1));
+let counts={s1:{},s2:{},s3:{}};let prefill={};
+async function loadTaken(){
+  try{const r=await fetch("/api/taken"+(sel.name?"?name="+encodeURIComponent(sel.name):""),{cache:"no-store"});
+  const d=await r.json();counts=d.counts;return d.mine}catch{return null}
+}
+const sel={name:null,s1:new Set(),s2:new Set(),s3:new Set()};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function chip(label,on,cb){const b=document.createElement("button");b.type="button";b.className="chip"+(on?" on":"");b.textContent=label;b.onclick=cb;return b}
+
+function renderNames(){
+  const box=$("names");box.innerHTML="";
+  NAMES.forEach(n=>box.appendChild(chip(n,sel.name===n,async()=>{
+    sel.name=n;const mine=await loadTaken();
+    ["s1","s2","s3"].forEach(k=>sel[k]=new Set(mine?mine[k]:[]));
+    prefill=mine?mine.notes||{}:{};
+    $("n1").innerHTML="";$("n2").innerHTML="";renderAll();
+  })));
+}
+function renderSection(k){
+  const box=$(k);box.innerHTML="";
+  const full=sel[k].size>=MAX;
+  S[k].forEach(it=>{
+    const on=sel[k].has(it);
+    const lim=LIM(k,it),used=(counts[k]||{})[it]||0;
+    const gone=used>=lim&&!on;
+    let label=it;
+    if(gone)label=it+" · già preso";
+    else if(lim!==Infinity)label=it+" · "+(lim-used)+" post"+(lim-used===1?"o":"i")+" rimast"+(lim-used===1?"o":"i");
+    const c=chip(label,on,()=>{on?sel[k].delete(it):sel[k].add(it);renderSection(k)});
+    if((full&&!on)||gone){c.disabled=true;if(gone)c.style.textDecoration="line-through"}
+    box.appendChild(c);
+  });
+  if(NOTEBOX[k]){
+    const nb=$(NOTEBOX[k]);
+    const old={};nb.querySelectorAll("input").forEach(i=>old[i.dataset.k]=i.value);
+    nb.innerHTML="";
+    NOTE[k].filter(it=>sel[k].has(it)).forEach(it=>{
+      const i=document.createElement("input");i.type="text";i.maxLength=200;
+      i.dataset.k=k+":"+it;i.value=old[k+":"+it]||prefill[k+":"+it]||"";
+      i.placeholder=it==="altro"?"Specifica cosa porti (altro)":"Specifica quali merendine porti";
+      nb.appendChild(i);
+    });
+  }
+}
+function renderAll(){renderNames();["s1","s2","s3"].forEach(renderSection)}
+loadTaken().then(renderAll);
+renderAll();
+
+$("send").onclick=async()=>{
+  const err=$("err");err.textContent="";
+  if(!sel.name)return err.textContent="Scegli prima il tuo nome.";
+  const names={s1:"cose per la tombola",s2:"cose da mangiare",s3:"utensili"};
+  for(const k of ["s1","s2","s3"])if(sel[k].size<1)return err.textContent=`Scegli almeno 1 opzione in "${names[k]}".`;
+  const notes={};
+  for(const i of document.querySelectorAll("#n1 input,#n2 input")){
+    if(!i.value.trim()){i.focus();return err.textContent="Specifica cosa porti nei campi evidenziati."}
+    notes[i.dataset.k]=i.value.trim();
+  }
+  $("send").disabled=true;
+  try{
+    const r=await fetch("/api/submit",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name:sel.name,s1:[...sel.s1],s2:[...sel.s2],s3:[...sel.s3],notes})});
+    const d=await r.json();
+    if(!r.ok){
+      if(r.status===409){await loadTaken();
+        ["s1","s2","s3"].forEach(k=>[...sel[k]].forEach(it=>{if(((counts[k]||{})[it]||0)>=LIM(k,it))sel[k].delete(it)}));
+        renderAll();}
+      throw new Error(d.error||"Errore");
+    }
+    $("doneName").textContent=sel.name;
+    $("formView").classList.add("hidden");$("doneView").classList.remove("hidden");
+  }catch(e){err.textContent=e.message||"Errore di connessione, riprova."}
+  $("send").disabled=false;
+};
+$("again").onclick=()=>{$("doneView").classList.add("hidden");$("formView").classList.remove("hidden")};
+
+/* ---- Area riservata: apri con #admin nell'indirizzo, oppure tocca 5 volte il titolo ---- */
+function showAdmin(){$("formView").classList.add("hidden");$("doneView").classList.add("hidden");$("adminView").classList.remove("hidden")}
+function showForm(){$("adminView").classList.add("hidden");$("formView").classList.remove("hidden");history.replaceState(null,"",location.pathname)}
+let taps=0,tt;
+$("title").onclick=()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,1500);if(taps>=5){taps=0;showAdmin()}};
+if(location.hash==="#admin")showAdmin();
+window.addEventListener("hashchange",()=>{if(location.hash==="#admin")showAdmin()});
+$("back").onclick=showForm;
+$("pwd").addEventListener("keydown",e=>{if(e.key==="Enter")$("login").click()});
+
+$("login").onclick=async()=>{
+  $("aerr").textContent="";
+  try{
+    const r=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("pwd").value})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||"Errore");
+    renderResults(d.ent
